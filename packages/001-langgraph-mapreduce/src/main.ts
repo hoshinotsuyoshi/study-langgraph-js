@@ -1,6 +1,16 @@
+import * as path from "node:path"
+import { fileURLToPath } from "node:url"
 import { ChatAnthropic } from "@langchain/anthropic"
 import { Annotation, END, START, Send, StateGraph } from "@langchain/langgraph"
+import * as dotenv from "dotenv"
 import { z } from "zod"
+
+// ES Modules環境での__dirnameの代替
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+// .envファイルを読み込み（パッケージディレクトリから）
+dotenv.config({ path: path.resolve(__dirname, "../.env") })
 
 /* Model and prompts */
 
