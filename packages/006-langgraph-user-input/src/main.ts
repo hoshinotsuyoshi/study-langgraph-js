@@ -19,6 +19,9 @@ const GraphState = Annotation.Root({
 
 // ステップ1: 初期処理と名前の質問
 async function askNameNode(_state: typeof GraphState.State) {
+  console.info("\n🚀 プロセスを開始します...")
+  console.info("\n👤 お名前を教えてください")
+
   return {
     currentStep: "waiting_name",
     steps: ["名前を質問"],
@@ -32,6 +35,9 @@ async function askHobbyNode(state: typeof GraphState.State) {
     return state
   }
 
+  console.info(`\nこんにちは、${state.userName}さん！`)
+  console.info("\n🎨 趣味を教えてください")
+
   return {
     currentStep: "waiting_hobby",
     steps: [`${state.userName}さんに挨拶`, "趣味を質問"],
@@ -44,6 +50,12 @@ async function askChoiceNode(state: typeof GraphState.State) {
     // 趣味がまだ入力されていない場合はスキップ
     return state
   }
+
+  console.info(`\n${state.userHobby}は素晴らしい趣味ですね！`)
+  console.info("\n🤔 どちらがお好きですか？")
+  console.info("1. コーヒー ☕")
+  console.info("2. お茶 🍵")
+  console.info("番号を入力してください (1 または 2)")
 
   return {
     currentStep: "waiting_choice",
@@ -59,14 +71,17 @@ async function finalNode(state: typeof GraphState.State) {
   }
 
   const drink = state.userChoice === "1" ? "コーヒー" : "お茶"
+  console.info(`\n${drink}がお好きなんですね！`)
 
-  const _summary = `
+  const summary = `
 === 収集した情報のまとめ ===
 名前: ${state.userName}
 趣味: ${state.userHobby}
 好きな飲み物: ${drink}
 処理ステップ: ${[...state.steps, "完了"].join(" → ")}
 `
+
+  console.info(summary)
 
   return {
     currentStep: "completed",
@@ -109,6 +124,9 @@ async function createGraph() {
 
 // メイン実行関数
 async function main() {
+  console.info("=== ユーザー入力待機デモ ===")
+  console.info("このデモでは、段階的にユーザーの入力を収集します。\n")
+
   const app = await createGraph()
   const threadId = "demo-thread"
   const config = { configurable: { thread_id: threadId } }
@@ -138,10 +156,13 @@ async function main() {
       while (choice !== "1" && choice !== "2") {
         choice = await rl.question("入力: ")
         if (choice !== "1" && choice !== "2") {
+          console.info("1 または 2 を入力してください")
         }
       }
       state = await app.invoke({ userChoice: choice }, config)
     }
+
+    console.info("\n✅ 処理が完了しました！")
   } finally {
     rl.close()
   }
@@ -149,6 +170,8 @@ async function main() {
 
 // 別の実装例: ブレークポイントを使用したパターン
 async function breakpointExample() {
+  console.info("\n=== ブレークポイントを使用した例 ===\n")
+
   const SimpleState = Annotation.Root({
     messages: Annotation<string[]>({
       reducer: (prev, next) => [...prev, ...next],
@@ -199,16 +222,24 @@ async function breakpointExample() {
     const config = { configurable: { thread_id: "breakpoint-demo" } }
 
     // 実行（questionノードまで実行されて中断）
-    const _state1 = await app.invoke({}, config)
+    const state1 = await app.invoke({}, config)
+    console.info("🤖", state1.messages[0])
 
     // 現在の状態を確認
-    const _checkpoint = await app.getState(config)
+    const checkpoint = await app.getState(config)
+    console.info("\n⏸️  ブレークポイントで停止中...")
+    console.info("次のノード:", checkpoint.next)
 
     // ユーザー入力を取得
     const userInput = await rl.question("\n入力: ")
 
     // 入力を渡して実行を再開
-    const _state2 = await app.invoke({ userInput }, config)
+    const state2 = await app.invoke({ userInput }, config)
+
+    console.info(
+      "\n最終メッセージ:",
+      state2.messages[state2.messages.length - 1],
+    )
   } finally {
     rl.close()
   }
